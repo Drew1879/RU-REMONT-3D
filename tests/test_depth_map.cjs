@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const D=require('../app/src/main/assets/depth-map.js');
+const p=[[0,0],[4,0],[4,4],[0,4]],a=[{i:0,j:0,mm:30,frames:3},{i:1,j:0,mm:-80,frames:8}];
+const m=D.validate(a,p);
+assert.equal(m.step,.5);
+assert.deepEqual(D.stats(m.cells),{min:-80,max:30,spread:110});
+assert.throws(()=>D.validate([{...a[0],frames:2}],p));
+assert.throws(()=>D.validate([{...a[0],i:8}],p));
+assert.throws(()=>D.validate([a[0],a[0]],p));
+assert.throws(()=>D.validate([{...a[0],mm:500}],p));
+assert.throws(()=>D.validate([],p));
+console.log('PASS depth map validation and relative spread');

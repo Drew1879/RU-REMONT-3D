@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict'), C=require('../app/src/main/assets/floor-core.js');
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,`${a} != ${b}`);
+const rect=[[0,0],[5,0],[5,4],[0,4]],g=C.makeGrid(rect,1);near(g.total,20);assert.equal(g.cells.length,20);
+const values=Object.fromEntries(g.cells.map(c=>[c.id,-1000]));const p={target:-990,minimum:3,maximum:30,consumption:1.6,bag:20,reserve:10,bagPrice:500,workPrice:450};
+let r=C.calc(g,values,p);assert.ok(r.ready);near(r.volume,200);near(r.average,10);near(r.mass,320);assert.equal(r.bags,18);assert.equal(r.materialCost,9000);assert.equal(r.workCost,9000);
+assert.equal(C.height(1000,'distance'),-1000);assert.equal(C.height(-1000,'elevation'),-1000);assert.throws(()=>C.height(-1,'distance'));assert.throws(()=>C.height(null,'distance'));
+let incomplete={...values};delete incomplete[g.cells[0].id];r=C.calc(g,incomplete,p);assert.ok(!r.ready);assert.equal(r.volume,null);near(r.covered,19);
+r=C.calc(g,{...values,[g.cells[0].id]:-980},p);assert.equal(r.high,1);assert.equal(r.bags,null);
+r=C.calc(g,{...values,[g.cells[0].id]:-991},p);assert.equal(r.thin,1);assert.equal(r.mass,null);
+r=C.calc(g,{...values,[g.cells[0].id]:-1030},p);assert.equal(r.thick,1);assert.equal(r.bags,null);
+assert.equal(C.calc(g,values,{...p,consumption:null}).ready,false);assert.equal(C.calc(g,values,{...p,reserve:101}).ready,false);assert.equal(C.calc(g,values,{...p,minimum:30,maximum:3}).ready,false);
+assert.equal(C.calc(g,values,{...p,bagPrice:null}).materialCost,null);
+const l=[[0,0],[3,0],[3,1],[1,1],[1,3],[0,3]],lg=C.makeGrid(l,.75);near(lg.total,5);near(C.makeGrid([...l].reverse(),.75).total,5);assert.ok(lg.cells.every(c=>C.inside(l,c.sample)));
+const triangle=[[0,0],[2,0],[0,2]],tg=C.makeGrid(triangle,1);near(tg.total,2);assert.equal(tg.cells.length,3);let tv=Object.fromEntries(tg.cells.map(c=>[c.id,-1000]));tv[tg.cells.find(c=>Math.abs(c.a-.5)<1e-8).id]=-1010;r=C.calc(tg,tv,p);near(r.average,12.5);near(r.volume,25);
+assert.throws(()=>C.makeGrid(rect,.1));assert.throws(()=>C.makeGrid([[0,0],[100,0],[100,100],[0,100]],1));
+console.log('PASS: 20 m² × 10 mm, quantities, distance sign, invalid limits, missing coverage, price, concave/triangular clipping and area weighting.');

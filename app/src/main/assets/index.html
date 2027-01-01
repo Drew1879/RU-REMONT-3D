@@ -1,0 +1,263 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RU REMONT 3D</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f3f1ed;color:#262523;font:16px system-ui,sans-serif}header{background:#242823;color:#fff;padding:22px max(20px,calc((100vw - 1200px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}header b{letter-spacing:.13em;font-size:19px}header span{color:#c8c9bd;font-size:13px}main{max-width:1220px;margin:auto;padding:20px;display:grid;grid-template-columns: minmax(0,1.5fr) minmax(300px,1fr);gap:20px}h1{font-size:25px;margin:0}h2{font-size:17px;margin:0 0 12px}.card{background:white;border:1px solid #e3dfd8;border-radius:16px;overflow:hidden;padding:18px}.title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}.tabs{display:flex;gap:4px;background:#eeeae4;border-radius:10px;padding:4px}button,input,select{font:inherit}button{border:0;border-radius:9px;padding:10px 13px;background:#ebe8e1;color:#262523;cursor:pointer;font-weight:600;min-height:42px}button:active{transform:translateY(1px)}button.primary,.tabs button.active{background:#354a3b;color:white}button.danger{color:#a03939}button:disabled{opacity:.45}input,select{width:100%;border:1px solid #d9d5cd;border-radius:8px;padding:10px;background:white;color:#282828}label{display:block;font-size:13px;color:#686860;margin:0 0 5px}canvas{width:100%;height:440px;display:block;background:#f9f8f6;border:1px solid #dedbd4;border-radius:12px;touch-action:none}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.metric{background:#f3f1ed;padding:12px;border-radius:10px}.metric b{font-size:21px;display:block;margin-top:4px}.hint{font-size:14px;color:#676960;line-height:1.45;margin:10px 0}.side{display:flex;flex-direction:column;gap:14px}.list{max-height:210px;overflow:auto}.item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #ece9e2;font-size:14px}.item button{min-height:32px;padding:3px 8px}details summary{font-weight:650;cursor:pointer;padding:7px 0}#status{min-height:20px;color:#354a3b;font-size:14px}footer{max-width:1220px;margin:auto;padding:0 20px 24px;color:#777;font-size:13px}@media(max-width:780px){main{grid-template-columns:1fr;padding:12px;gap:12px}header{padding:16px}.card{padding:12px}canvas{height:350px}.title{align-items:flex-start}h1{font-size:21px}.side{gap:12px}}
+
+#arOverlay{position:fixed;inset:0;display:none;background:transparent;color:#fff;z-index:100}#arOverlay.active{display:block}#arOverlay:fullscreen{background:transparent}#arOverlay .arHead{position:absolute;top:calc(18px + env(safe-area-inset-top));left:16px;right:16px;background:#1e2623e8;border-radius:14px;padding:14px 16px}#arOverlay .arHead b{display:block;margin-bottom:6px}#arOverlay .arHead span{font-size:14px;line-height:1.4}#arOverlay .arReticle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:38px;height:38px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 3px #0005}#arOverlay .arReticle:before,#arOverlay .arReticle:after{content:"";position:absolute;background:currentColor;top:50%;left:50%;transform:translate(-50%,-50%)}#arOverlay .arReticle:before{width:24px;height:2px}#arOverlay .arReticle:after{height:24px;width:2px}#arOverlay .arReticle.ready{color:#b4ffbd;border-color:#b4ffbd}#arOverlay .arBottom{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:16px;right:16px;display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#1e2623e8;padding:12px;border-radius:14px}#arOverlay .arBottom .wide{grid-column:1/-1}#arOverlay .arBottom button{min-height:48px}#arOverlay .arBottom .primary{background:#e2f1d9;color:#273d2c}#arOverlay .arBottom button:disabled{opacity:.45}#arScan{background:#354a3b;color:white}#arInfo{margin:8px 0 0}
+[hidden]{display:none!important}#floorMain{display:block;max-width:760px}#flMap{height:320px;touch-action:pan-y}.floorLegend{display:flex;align-items:center;gap:8px;font-size:12px;margin:8px 0;flex-wrap:wrap}.floorLegend i{width:100px;height:10px;background:linear-gradient(90deg,#6195dc,#e18b42);border-radius:8px}.floorGray{color:#777}</style></head><body><header><b>RU REMONT <span>3D</span></b><span>Планировщик помещений</span></header><main id="planMain"><section><div class="card"><div class="title"><h1 id="roomTitle">Комната</h1><div class="tabs"><button class="active" id="planBtn">2D</button><button id="threeBtn">3D</button></div></div><canvas id="canvas" aria-label="Редактор плана комнаты"></canvas><div class="hint" id="hint">План с размерами. Чтобы создать свой контур, нажми «Новый контур», затем отмечай углы на сетке.</div><div class="actions"><button id="arScan">Обмер камерой</button><button id="cloudOpen">Облако PLY</button><button id="flOpen" class="primary">Уровень пола</button><button id="newPoly">Новый контур</button><button id="undo">Отменить угол</button><button id="close" class="primary">Замкнуть контур</button><button id="rotate" hidden>Повернуть 3D</button></div><div id="status"></div><div class="grid"><div class="metric"><label>Площадь пола</label><b id="area"></b></div><div class="metric"><label>Площадь стен без проёмов</label><b id="wallArea"></b></div><div class="metric"><label>Периметр</label><b id="perim"></b></div><div class="metric"><label>Плинтус без дверей</label><b id="base"></b></div></div></div><div class="card" id="cloudPanel" hidden style="margin-top:14px"><div class="title"><h2>План по облаку точек</h2><button id="cloudClose">Закрыть</button></div><p class="hint">Открой метрический PLY из RTAB-Map или другого сканера. Выбери ось высоты и сечение стен. Нажимай углы по порядку; перетаскивай карту для перемещения.</p><div class="actions"><button id="cloudPick" class="primary">Открыть PLY</button><input id="cloudFile" type="file" accept=".ply" hidden></div><p id="cloudStatus" role="status" class="hint">Нет файла. Работает без интернета.</p><div class="grid"><div><label>Ось высоты</label><select id="cloudAxis"><option value="z">Z (RTAB-Map)</option><option value="y">Y</option><option value="x">X</option></select></div><div><label>Толщина сечения</label><select id="cloudBand"><option value=".2">20 см</option><option value=".5" selected>50 см</option><option value="1">1 м</option><option value="2">2 м</option></select></div></div><label>Высота сечения</label><input id="cloudLevel" type="range" min="0" max="3" step=".02" value="1"><p id="cloudLevelText" class="hint"></p><canvas id="cloudCanvas" style="width:100%;height:370px;touch-action:none;border-radius:8px" aria-label="Облако точек, выбор углов"></canvas><div class="actions"><button id="cloudZoomIn">＋</button><button id="cloudZoomOut">−</button><button id="cloudUndo">Отменить угол</button><button id="cloudReset">Сброс углов</button></div><p class="hint" id="cloudCount">0 углов</p><div class="grid"><div><label>Название помещения</label><input id="cloudName" value="Комната"></div><div><label>Высота потолка, м</label><input id="cloudHeight" type="number" step=".01" min="1" max="12" value="2.8"></div></div><button id="cloudApply" class="primary" disabled>Создать план 2D / 3D</button><p class="hint">Углы выбираются вручную; проёмы добавляются в редакторе. Масштаб зависит от качества исходного скана. Точный строительный обмер не гарантирован.</p></div><div class="card" style="margin-top:14px"><h2>Проект</h2><label for="name">Название помещения</label><input id="name" value="Комната"><div class="actions"><button id="export" class="primary">Скачать обмеры CSV</button><button id="dxf">Скачать план DXF</button><button id="backup">Сохранить проект JSON</button><button id="exchange">Обмен обмерами AR / Quest</button><button id="restore">Открыть проект / обмер</button><input id="upload" type="file" accept=".json" hidden></div><p class="hint">Проект сохраняется в браузере автоматически. Обмер камерой через ARCore — экспериментальная функция. Если AR недоступна, вводи размеры вручную.</p></div></section><aside class="side"><div class="card"><h2>Размеры помещения</h2><div class="grid"><div><label>Длина, м</label><input id="length" type="number" min=".5" max="30" step=".1" value="5"></div><div><label>Ширина, м</label><input id="width" type="number" min=".5" max="30" step=".1" value="4"></div><div><label>Высота, м</label><input id="height" type="number" min="1" max="12" step=".001" value="2.7"></div><div style="align-self:end"><button id="rectangle" class="primary">Прямоугольник</button></div></div><details><summary>Уточнение стен по дальномеру</summary><p class="hint">Введи длину стены в мм: конечный угол переместится вдоль стены. Соседняя стена тоже изменится. Перед правкой сохрани JSON.</p><div id="wallLengths"></div></details><details><summary>Точные координаты углов</summary><div id="points"></div></details><div class="grid" style="margin-top:10px"><div><label>Стены</label><input id="wallColor" type="color" value="#d7c5ad"></div><div><label>Пол</label><input id="floorColor" type="color" value="#b7a089"></div></div></div><div class="card"><h2>Окна и проёмы</h2><div class="grid"><div><label>Тип</label><select id="type"><option value="door">Дверь</option><option value="window">Окно</option><option value="opening">Проём</option></select></div><div><label>Стена</label><select id="wall"></select></div><div><label>Отступ от начала, м</label><input id="offset" type="number" value="0.5" min="0" step=".05"></div><div><label>Ширина, м</label><input id="ow" type="number" value=".9" min=".1" step=".05"></div><div><label>Высота, м</label><input id="oh" type="number" value="2.1" min=".1" step=".05"></div><div><label>От пола, м</label><input id="sill" type="number" value="0" min="0" step=".05"></div></div><div class="actions"><button id="addOpening" class="primary">Добавить проём</button></div><p class="hint">Нажми на проём в списке, чтобы изменить размеры.</p><div id="openings" class="list"></div></div><div class="card"><h2>Мебель</h2><div class="grid"><div><label>Предмет</label><select id="kind"><option value="sofa">Диван</option><option value="bed">Кровать</option><option value="table">Стол</option><option value="cabinet">Шкаф</option></select></div><div><label>Ширина, м</label><input id="fw" type="number" value="2" min=".1" step=".1"></div><div><label>Глубина, м</label><input id="fd" type="number" value=".9" min=".1" step=".1"></div><div><label>Высота, м</label><input id="fh" type="number" value=".9" min=".1" step=".1"></div></div><div class="actions"><button id="addFurniture" class="primary">Добавить мебель</button><button id="turn">Повернуть</button></div><p class="hint">Выбери предмет на плане, затем коснись места, куда его переместить.</p><div id="furniture" class="list"></div></div></aside></main><main id="floorMain" hidden><section class="card"><div class="title"><h1>Уровень пола</h1><button id="flBack">← План</button></div><div class="actions"><button id="depthScan" class="primary">Сканировать пол камерой</button></div><p class="hint">ARCore Depth · экспериментальная карта высот. Лазерные замеры независимы.</p><div id="depthPanel" hidden><h2>Карта сканирования</h2><canvas id="depthMap" aria-label="Карта высот пола камерой" style="width:100%;height:280px;background:#f7f6f2;border-radius:10px"></canvas><div class="floorLegend"><span>Ниже</span><i></i><span>Выше</span><span class="floorGray">■ Нет данных</span></div><p id="depthSummary" role="status" class="hint"></p><p class="hint">Оценка относительно AR-якоря, округление 10 мм — не точность измерения. Перепад лишь по принятым ячейкам. Без проверки нивелиром для сметы не использовать.</p><button id="depthCSV">Экспорт карты AR CSV</button></div><p id="depthOld" hidden class="hint">Контур изменился — старая карта AR больше не соответствует плану.</p><h2>Лазерные замеры</h2><p class="hint">Лазерный нивелир, ручной ввод. Каждая ячейка — участок с одной измеренной отметкой; это приближённая карта, а не скан поверхности.</p><div class="grid"><div class="metric"><label>Площадь контура</label><b id="flArea">—</b></div><div><label for="flStep">Шаг сетки, м</label><input id="flStep" type="number" min=".25" max="5" step=".25" value="1"></div></div><div class="actions"><button id="flGenerate" class="primary">Создать сетку</button><button id="flBackup">Сохранить JSON</button></div><p id="flOld" class="hint" hidden>Контур изменился. Старые замеры сохраняются в JSON, но не используются. Сохрани копию перед созданием новой сетки.</p><p id="flMessage" role="status" class="hint"></p><p id="flCoverage" class="hint">Нет сетки</p><div id="flContent" hidden><canvas id="flMap" aria-label="Карта замеров пола"></canvas><div class="floorLegend"><span>Ниже</span><i></i><span>Выше</span><span class="floorGray">■ Нет замера</span></div><p class="hint">Цвет и подписи показывают фактическую высоту относительно общей базы. Коснись ячейки или выбери её в списке.</p><label for="flMode">Система отметок</label><select id="flMode"><option value="distance">Расстояние от лазера вниз, мм</option><option value="elevation">Высота относительно нуля, мм</option></select><p class="hint" id="flDatumHint"></p><label for="flCell">Ячейка замера</label><select id="flCell"></select><div class="grid" style="margin-top:10px"><div><label for="flX">X, м</label><input id="flX" type="number" step=".01"></div><div><label for="flZ">Z, м</label><input id="flZ" type="number" step=".01"></div></div><p class="hint" id="flCellArea"></p><label for="flReading">Показание, мм</label><input id="flReading" type="number" inputmode="decimal" step=".1" placeholder="Введи замер"><div class="actions"><button id="flSave" class="primary">Записать и дальше</button><button id="flClear" class="danger">Очистить точку</button></div><div class="grid" style="margin-top:14px"><div class="metric"><label>Перепад</label><b id="flSpread">—</b></div><div class="metric"><label>Низшая отметка</label><b id="flLow">—</b></div><div class="metric"><label>Высшая отметка</label><b id="flHigh">—</b></div></div><h2 style="margin-top:20px">Параметры заливки</h2><p class="hint">Допустимые толщины, расход и масса мешка — из паспорта выбранной смеси. Цены оставляй пустыми, если неизвестны.</p><div class="grid"><div><label for="flTarget">Чистовой уровень, мм</label><input id="flTarget" type="number" step=".1"></div><div><label for="flMin">Мин. толщина, мм</label><input id="flMin" type="number" min="0" step=".1"></div><div><label for="flMax">Макс. толщина, мм</label><input id="flMax" type="number" min="0" step=".1"></div><div><label for="flRate">Расход, кг/м²/мм</label><input id="flRate" type="number" min="0" step=".01"></div><div><label for="flBag">Масса мешка, кг</label><input id="flBag" type="number" min="0" step=".1"></div><div><label for="flReserve">Запас, %</label><input id="flReserve" type="number" min="0" max="100" step="1" value="0"></div><div><label for="flBagPrice">Цена мешка, ₽</label><input id="flBagPrice" type="number" min="0" step=".01"></div><div><label for="flWorkPrice">Работы, ₽/м²</label><input id="flWorkPrice" type="number" min="0" step=".01"></div></div><p id="flResultStatus" role="status" class="hint"></p><div class="grid"><div class="metric"><label>Средняя толщина</label><b id="flAvg">—</b></div><div class="metric"><label>Объём заливки</label><b id="flVol">—</b></div><div class="metric"><label>Масса без запаса</label><b id="flMass">—</b></div><div class="metric"><label>Мешки с запасом</label><b id="flBags">—</b></div><div class="metric"><label>Материалы</label><b id="flMat">—</b></div><div class="metric"><label>Работы</label><b id="flWork">—</b></div><div class="metric"><label>Итого</label><b id="flTotal">—</b></div></div><button id="flCSV" class="primary" style="margin-top:14px">Экспорт уровня пола CSV</button></div></section></main>
+<footer>RU REMONT • Android 0.19 alpha. Размеры в метрах. Проверяйте обмеры дальномером.</footer><div id="arOverlay"><div class="arHead"><b><span id="arStep">Обмер пола</span> · <span id="arCount">0 углов</span></b><span id="arHint">Медленно перемещай телефон, направляя камеру на пол.</span></div><div class="arReticle" id="arReticle"></div><div class="arBottom"><div class="wide" id="arTypeRow" hidden><label style="color:#e6e9df" for="arKind">Тип проёма</label><select id="arKind"><option value="window">Окно</option><option value="door">Дверь</option><option value="opening">Открытый проём</option></select></div><button class="primary wide" id="arMark" disabled>Отметить угол</button><button id="arUndo">Убрать угол</button><button id="arFinish" disabled>Готово</button><button class="wide" id="arCancel">Отмена</button></div></div><script>
+const $=id=>document.getElementById(id), cv=$('canvas'), ctx=cv.getContext('2d'), n=id=>Number($(id).value), label={door:'Дверь',window:'Окно',opening:'Проём',sofa:'Диван',bed:'Кровать',table:'Стол',cabinet:'Шкаф'};let editingOpening=-1;let state={name:'Комната',p:[[0,0],[5,0],[5,4],[0,4]],height:2.7,openings:[],furniture:[],wall:'#d7c5ad',floor:'#b7a089'}, mode='2d',drawing=false,selected=-1,angle=0,transform;
+try{let q=JSON.parse(localStorage.getItem('ru-remont-3d-v1'));if(q&&Array.isArray(q.p))state=q}catch(e){}
+function save(){try{localStorage.setItem('ru-remont-3d-v1',JSON.stringify(state))}catch(e){}}
+function edges(){return state.p.map((a,i)=>[a,state.p[(i+1)%state.p.length]])}function len(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1])}function bounds(){let p=state.p.length?state.p:[[0,0],[5,4]];return [Math.min(...p.map(a=>a[0])),Math.min(...p.map(a=>a[1])),Math.max(...p.map(a=>a[0])),Math.max(...p.map(a=>a[1]))]}function fmt(v){return v.toLocaleString('ru-RU',{maximumFractionDigits:2})}function notify(s){$('status').textContent=s}
+// BEGIN WALL CALIBRATION
+function calibratedWall(poly,index,mm,openings){
+ if(!Number.isInteger(index)||index<0||index>=poly.length||!Number.isInteger(mm)||mm<100||mm>30000)throw Error('Введите длину от 100 до 30000 мм.');
+ const a=poly[index],j=(index+1)%poly.length,b=poly[j],l=len(a,b);
+ if(l<.05)throw Error('Слишком короткий отрезок.');
+ const result=poly.map(p=>p.slice()),scale=mm/(1000*l);
+ result[j]=[a[0]+(b[0]-a[0])*scale,a[1]+(b[1]-a[1])*scale];
+ if(!isSimplePolygon(result))throw Error('Новая длина нарушает контур.');
+ if(openings.some(o=>o.offset+o.w>len(result[o.wall],result[(o.wall+1)%result.length])+1e-6))throw Error('Сначала скорректируй проём на изменённой стене.');
+ return result;
+}
+// END WALL CALIBRATION
+function renderWallLengths(){
+ const list=$('wallLengths');list.replaceChildren();if(drawing)return;
+ edges().forEach(([a,b],i)=>{
+  let row=document.createElement('div');row.className='grid';row.style.marginTop='7px';
+  let text=document.createElement('label');text.textContent='Стена '+(i+1)+' · мм';
+  let inp=document.createElement('input');inp.type='number';inp.step='1';inp.min='100';inp.max='30000';inp.inputMode='numeric';inp.value=Math.round(len(a,b)*1000);inp.setAttribute('aria-label','Длина стены '+(i+1)+' в миллиметрах');
+  inp.onchange=()=>{try{let next=calibratedWall(state.p,i,Number(inp.value),state.openings);state.p=next;if(state.floorSurvey)state.floorSurvey.invalid=true;if(state.floorDepth)state.floorDepth.invalid=true;notify('Длина уточнена. Проверь соседнюю стену и расстановку мебели.');update()}catch(e){inp.value=Math.round(len(a,b)*1000);notify(e.message)}};
+  row.append(text,inp);list.append(row);
+ });
+}
+function update(){let e=edges(),p=state.p,per=drawing?0:e.reduce((a,[x,y])=>a+len(x,y),0),area=drawing?0:Math.abs(e.reduce((a,[x,y])=>a+x[0]*y[1]-y[0]*x[1],0))/2; $('area').textContent=fmt(area)+' м²';$('perim').textContent=fmt(per)+' м';$('wallArea').textContent=fmt(Math.max(0,per*state.height-state.openings.reduce((a,o)=>a+o.w*o.h,0)))+' м²';$('base').textContent=fmt(Math.max(0,per-state.openings.filter(o=>o.s===0).reduce((a,o)=>a+o.w,0)))+' м';$('roomTitle').textContent=state.name;$('name').value=state.name;$('height').value=state.height;$('wallColor').value=state.wall;$('floorColor').value=state.floor;let old=$('wall').value;$('wall').replaceChildren();e.forEach(([a,b],i)=>{let o=new Option('Стена '+(i+1)+' · '+fmt(len(a,b))+' м',i);$('wall').add(o)});if(old&&Number(old)<e.length)$('wall').value=old;
+function list(id,items,describe,remove,choose){let root=$(id);root.replaceChildren();items.forEach((v,i)=>{let d=document.createElement('div');d.className='item';let txt=document.createElement('span');txt.textContent=describe(v,i);if(choose){txt.style.cursor='pointer';txt.onclick=()=>choose(i)}let btn=document.createElement('button');btn.className='danger';btn.textContent='×';btn.setAttribute('aria-label','Удалить');btn.onclick=()=>remove(i);d.append(txt,btn);root.append(d)})}
+list('openings',state.openings,o=>label[o.type]+' · стена '+(o.wall+1)+' · '+fmt(o.w)+' × '+fmt(o.h),i=>{state.openings.splice(i,1);editingOpening=-1;$('addOpening').textContent='Добавить проём';update()},i=>{let o=state.openings[i];editingOpening=i;$('type').value=o.type;$('wall').value=o.wall;$('offset').value=o.offset;$('ow').value=o.w;$('oh').value=o.h;$('sill').value=o.s;$('addOpening').textContent='Сохранить изменения';notify('Редактирование проёма. Измени размеры и сохрани.')});list('furniture',state.furniture,(f,i)=>(selected===i?'● ':'')+label[f.kind]+' · '+fmt(f.w)+' × '+fmt(f.d),i=>{state.furniture.splice(i,1);selected=-1;update()},i=>{selected=i;update()});
+renderWallLengths();$('points').replaceChildren();p.forEach((pt,i)=>{let row=document.createElement('div');row.className='grid';row.style.marginTop='7px';pt.forEach((val,j)=>{let inp=document.createElement('input');inp.type='number';inp.step='.001';inp.value=val;inp.setAttribute('aria-label','Угол '+(i+1)+(j?' Y':' X'));inp.onchange=()=>{let v=Number(inp.value);if(Number.isFinite(v)){let next=state.p.map(a=>a.slice());next[i][j]=v;if(!drawing&&!isSimplePolygon(next)){inp.value=val;return notify('Изменение нарушает контур.');}if(state.openings.some(o=>o.offset+o.w>len(next[o.wall],next[(o.wall+1)%next.length])+1e-6)){inp.value=val;return notify('Сначала скорректируй проёмы на этой стене.');}state.p=next;update()}else inp.value=val;};row.append(inp)});$('points').append(row)});save();draw()}
+function path(pts,fill,stroke,width=1){if(!pts.length)return;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
+function textAt(t,x,y,size=12,color='#343c34'){ctx.font=size+'px system-ui';ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,x,y)}
+function draw(){let rect=cv.getBoundingClientRect(),D=devicePixelRatio||1,W=rect.width,H=rect.height;if(W<1)return;cv.width=W*D;cv.height=H*D;ctx.setTransform(D,0,0,D,0,0);ctx.clearRect(0,0,W,H);let [xmin,ymin,xmax,ymax]=bounds();if(drawing){xmin=0;ymin=0;xmax=8;ymax=8}let dx=Math.max(1,xmax-xmin),dy=Math.max(1,ymax-ymin);
+if(mode==='2d'){let s=Math.min((W-70)/dx,(H-70)/dy);let ox=(W-dx*s)/2-xmin*s,oy=(H-dy*s)/2-ymin*s;transform={s,ox,oy};let P=a=>[ox+a[0]*s,oy+a[1]*s];for(let x=Math.ceil((-ox)/s);x<(W-ox)/s;x++)path([[ox+x*s,0],[ox+x*s,H]],null,'#e5e3dd');for(let y=Math.ceil(-oy/s);y<(H-oy)/s;y++)path([[0,oy+y*s],[W,oy+y*s]],null,'#e5e3dd');let p=state.p;if(drawing){path(p.map(P),null,'#354a3b',3)}else if(p.length>2){path(p.map(P),state.floor+'55',null);edges().forEach(([a,b],i)=>{path([P(a),P(b)],null,'#354a3b',6);let mid=P([(a[0]+b[0])/2,(a[1]+b[1])/2]);textAt((i+1)+' · '+fmt(len(a,b))+' м',mid[0],mid[1]-11,12)})}
+state.openings.forEach(o=>{let [a,b]=edges()[o.wall]||[];if(!a)return;let l=len(a,b);if(!l)return;let pos=t=>P([a[0]+(b[0]-a[0])*t/l,a[1]+(b[1]-a[1])*t/l]);path([pos(o.offset),pos(o.offset+o.w)],null,o.type==='window'?'#65b4d7':'#f3c574',8)});
+state.furniture.forEach((f,i)=>{let a=P([f.x-f.w/2,f.y-f.d/2]),b=P([f.x+f.w/2,f.y+f.d/2]);ctx.fillStyle=i===selected?'#b4c6a9':'#d6d8cc';ctx.strokeStyle='#5e6e5c';ctx.lineWidth=i===selected?3:1.5;ctx.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);ctx.strokeRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);textAt(label[f.kind],(a[0]+b[0])/2,(a[1]+b[1])/2,11)});p.forEach((a,i)=>{let [x,y]=P(a);ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fillStyle='#445c47';ctx.fill();textAt(i+1,x+10,y+11,10)});textAt('Сетка 1 м',W-45,H-12,11,'#777');return}
+let cx=(xmin+xmax)/2,cy=(ymin+ymax)/2,theta=angle*Math.PI/2+Math.PI/4,S=Math.min((W-45)/(dx+dy),(H-45)/(state.height+(dx+dy)*.38));let project=(x,y,z=0)=>{x-=cx;y-=cy;let a=x*Math.cos(theta)-y*Math.sin(theta),b=x*Math.sin(theta)+y*Math.cos(theta);return [W/2+a*S,H*.60+b*S*.42-z*S]};let p=state.p;path(p.map(a=>project(...a)),state.floor,'#89775c');let es=edges().map(([a,b],i)=>({a,b,i,depth:project((a[0]+b[0])/2,(a[1]+b[1])/2)[1]})).sort((a,b)=>a.depth-b.depth);es.forEach(({a,b,i,depth})=>{let l=len(a,b);if(!l)return;let cut=depth>H*.60+1, h=cut?.30:state.height, pos=(t,z)=>project(a[0]+(b[0]-a[0])*t/l,a[1]+(b[1]-a[1])*t/l,z),face=(x1,x2,z1,z2)=>{if(x2-x1>.001&&z2-z1>.001)path([pos(x1,z1),pos(x2,z1),pos(x2,z2),pos(x1,z2)],state.wall,'#9b907e')};let os=state.openings.filter(o=>o.wall===i).sort((a,b)=>a.offset-b.offset);let cursor=0;os.forEach(o=>{face(cursor,o.offset,0,h);face(o.offset,o.offset+o.w,0,Math.min(h,o.s));face(o.offset,o.offset+o.w,Math.min(h,o.s+o.h),h);if(o.type==='window'&&!cut)path([pos(o.offset,o.s),pos(o.offset+o.w,o.s),pos(o.offset+o.w,o.s+o.h),pos(o.offset,o.s+o.h)],'#acd8e777','#7199a6');cursor=o.offset+o.w});face(cursor,l,0,h)});
+state.furniture.slice().sort((a,b)=>project(a.x,a.y)[1]-project(b.x,b.y)[1]).forEach(f=>{let x=f.x-f.w/2,y=f.y-f.d/2,pts=[[x,y],[x+f.w,y],[x+f.w,y+f.d],[x,y+f.d]];let low=pts.map(a=>project(...a)),top=pts.map(a=>project(...a,f.h));for(let i=0;i<4;i++){let j=(i+1)%4;path([low[i],low[j],top[j],top[i]],'#a5a798','#737b6c')}path(top,'#e0e0d0','#737b6c');let mid=project(f.x,f.y,f.h);textAt(label[f.kind],mid[0],mid[1],11)});}
+function setMode(m){mode=m;$('planBtn').classList.toggle('active',m==='2d');$('threeBtn').classList.toggle('active',m==='3d');$('rotate').hidden=m!=='3d';draw()}
+$('planBtn').onclick=()=>setMode('2d');$('threeBtn').onclick=()=>{if(!drawing&&state.p.length>=3)setMode('3d');else notify('Сначала замкни контур.')};$('rotate').onclick=()=>{angle=(angle+1)%4;draw()};$('name').onchange=()=>{state.name=$('name').value||'Комната';update()};$('height').onchange=()=>{if(n('height')>=1&&n('height')<=12){state.height=n('height');state.openings=state.openings.filter(o=>o.s+o.h<=state.height);update()}else $('height').value=state.height};$('wallColor').oninput=()=>{state.wall=$('wallColor').value;save();draw()};$('floorColor').oninput=()=>{state.floor=$('floorColor').value;save();draw()};
+$('rectangle').onclick=()=>{let l=n('length'),w=n('width');if(!(l>=.5&&l<=30&&w>=.5&&w<=30))return notify('Укажи длину и ширину от 0,5 до 30 м.');state.p=[[0,0],[l,0],[l,w],[0,w]];editingOpening=-1;$('addOpening').textContent='Добавить проём';state.openings=[];state.furniture=[];drawing=false;selected=-1;notify('Прямоугольная комната создана.');setMode('2d');update()};
+$('newPoly').onclick=()=>{if(!confirm('Создать новый контур? Проёмы и мебель текущей комнаты будут удалены.'))return;state.p=[];editingOpening=-1;$('addOpening').textContent='Добавить проём';state.openings=[];state.furniture=[];drawing=true;selected=-1;setMode('2d');notify('Отмечай углы по порядку. Сетка 1 м.');update()};$('undo').onclick=()=>{if(drawing){state.p.pop();update()}};$('close').onclick=()=>{if(!drawing)return;if(state.p.length<3)return notify('Нужно минимум три угла.');if(!isSimplePolygon(state.p))return notify('Контур пересекается или углы слишком близки. Исправь контур.');drawing=false;notify('Контур готов.');update()};
+cv.addEventListener('pointerdown',e=>{if(mode!=='2d'||!transform)return;const r=cv.getBoundingClientRect(),{s,ox,oy}=transform,x=(e.clientX-r.left-ox)/s,y=(e.clientY-r.top-oy)/s;if(drawing){state.p.push([Math.round(x*20)/20,Math.round(y*20)/20]);update();return}let i=state.furniture.findIndex(f=>Math.abs(x-f.x)<=f.w/2&&Math.abs(y-f.y)<=f.d/2);if(i>=0){selected=i;update()}else if(selected>=0){let f=state.furniture[selected];f.x=Math.round(x*20)/20;f.y=Math.round(y*20)/20;update()}});
+$('type').onchange=()=>{let win=$('type').value==='window';$('sill').value=win?.9:0;$('oh').value=win?1.3:2.1;$('ow').value=win?1.5:.9};$('addOpening').onclick=()=>{let o={type:$('type').value,wall:n('wall'),offset:n('offset'),w:n('ow'),h:n('oh'),s:n('sill')};let e=edges()[o.wall];if(drawing||!e||o.offset<0||o.w<=0||o.h<=0||o.s<0||o.offset+o.w>len(...e)+1e-6||o.s+o.h>state.height+1e-6)return notify('Проём должен помещаться на выбранной стене.');if(state.openings.some((a,i)=>i!==editingOpening&&a.wall===o.wall&&a.offset<o.offset+o.w&&o.offset<a.offset+a.w&&a.s<o.s+o.h&&o.s<a.s+a.h))return notify('На этом отрезке стены уже есть проём.');if(editingOpening>=0&&editingOpening<state.openings.length){state.openings[editingOpening]=o;editingOpening=-1;$('addOpening').textContent='Добавить проём';notify('Изменения сохранены.')}else{state.openings.push(o);notify('Проём добавлен.')}update()};
+$('kind').onchange=()=>{let dims={sofa:[2,.9,.9],bed:[1.6,2,.6],table:[1.2,.8,.75],cabinet:[1.2,.6,2.1]}[$('kind').value];['fw','fd','fh'].forEach((id,i)=>$(id).value=dims[i])};$('addFurniture').onclick=()=>{if(drawing||state.p.length<3)return notify('Сначала создай помещение.');let [a,b,c,d]=bounds();let f={kind:$('kind').value,w:n('fw'),d:n('fd'),h:n('fh'),x:(a+c)/2,y:(b+d)/2};if(!(f.w>0&&f.d>0&&f.h>0&&f.h<=state.height))return notify('Проверь размеры мебели.');state.furniture.push(f);selected=state.furniture.length-1;setMode('2d');notify('Предмет добавлен. Коснись нового места для перемещения.');update()};$('turn').onclick=()=>{let f=state.furniture[selected];if(f){[f.w,f.d]=[f.d,f.w];update()}};
+function download(name,data,type){if(window.NativeRoom){NativeRoom.saveFile(name,data,type);return}let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}$('backup').onclick=()=>download('RU_REMONT_project.json',JSON.stringify(state,null,2),'application/json');
+$('exchange').onclick=()=>{
+ try{
+  if(drawing||!isSimplePolygon(state.p))throw Error('Сначала замкни контур.');
+  const point=(p,y)=>({x:p[0],y,z:p[1]});
+  const openings=state.openings.map(o=>{
+   const a=state.p[o.wall],b=state.p[(o.wall+1)%state.p.length],d=len(a,b);
+   const at=t=>[a[0]+(b[0]-a[0])*t/d,a[1]+(b[1]-a[1])*t/d];
+   return {type:o.type,wall:o.wall,first:point(at(o.offset),o.s),second:point(at(o.offset+o.w),o.s+o.h)};
+  });
+  const packet={format:'ru-remont-scan',version:1,units:'m',source:'android-plan',name:state.name,height:state.height,points:state.p.map(p=>point(p,0)),openings};
+  validateScan(packet,true);
+  download('RU_REMONT_scan.json',JSON.stringify(packet,null,2),'application/json');
+ }catch(e){notify(e.message)}
+};
+$('restore').onclick=()=>$('upload').click();
+$('upload').onchange=async()=>{
+ try{
+  const file=$('upload').files[0];if(!file)return;
+  if(file.size>2e6)throw Error('Файл обмера слишком большой.');
+  const q=JSON.parse(await file.text());
+  if(q?.format==='ru-remont-scan'){
+   validateScan(q,true);
+   if(!isSimplePolygon(polygonFromAR(q.points)))throw Error('Контур обмера недопустим.');
+   if(!confirm('Импорт заменит текущий контур, проёмы и мебель. Продолжить?'))return;
+   window.applyNativeScan(q);return;
+  }
+  if(!Array.isArray(q.p)||q.p.length<3||q.p.length>200||!q.p.every(a=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite))||!isSimplePolygon(q.p)||!Number.isFinite(q.height)||q.height<1||q.height>12||!Array.isArray(q.openings)||!Array.isArray(q.furniture))throw Error('Формат проекта не поддерживается.');
+  if(!confirm('Открыть проект вместо текущего?'))return;
+  state=q;drawing=false;selected=-1;editingOpening=-1;setMode('2d');update();
+ }catch(e){notify('Не удалось открыть: '+(e.message||'неверный файл'))}finally{$('upload').value=''}
+};
+function roomMetrics(q){const e=q.p.map((a,i)=>[a,q.p[(i+1)%q.p.length]]),per=e.reduce((sum,[a,b])=>sum+len(a,b),0),area=Math.abs(e.reduce((sum,[a,b])=>sum+a[0]*b[1]-b[0]*a[1],0))/2,openings=q.openings.reduce((sum,o)=>sum+o.w*o.h,0);return {area,per,wallGross:per*q.height,openings,wallNet:Math.max(0,per*q.height-openings),base:Math.max(0,per-q.openings.filter(o=>o.s===0).reduce((sum,o)=>sum+o.w,0))}}
+function measurementCSV(q){let m=roomMetrics(q),rows=[['Показатель','Ед. изм.','Объём'],['Площадь пола','м²',m.area],['Площадь стен до вычета','м²',m.wallGross],['Площадь проёмов','м²',m.openings],['Площадь стен без проёмов','м²',m.wallNet],['Периметр','пог. м',m.per],['Плинтус','пог. м',m.base],['Высота','м',q.height],...q.p.map((a,i)=>['Стена '+(i+1),'пог. м',len(a,q.p[(i+1)%q.p.length])]),...q.openings.map(o=>[label[o.type]+' · стена '+(o.wall+1),'м²',o.w*o.h])];return '\uFEFF'+rows.map(row=>row.map(v=>typeof v==='number'?String(Math.round(v*10000)/10000).replace('.',','):v).join(';')).join('\r\n')}
+function roomDXF(q){let out=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1015','9','$INSUNITS','70','6','0','ENDSEC','0','SECTION','2','ENTITIES'];const add=(...v)=>out.push(...v.map(String)),line=(layer,a,b)=>add(0,'LINE',8,layer,10,a[0],20,-a[1],30,0,11,b[0],21,-b[1],31,0);q.p.forEach((a,i)=>{const b=q.p[(i+1)%q.p.length];line('ROOM',a,b)});for(const o of q.openings){const a=q.p[o.wall],b=q.p[(o.wall+1)%q.p.length],l=len(a,b),at=t=>[a[0]+(b[0]-a[0])*t/l,a[1]+(b[1]-a[1])*t/l];line(o.type==='window'?'WINDOW':o.type==='door'?'DOOR':'OPENING',at(o.offset),at(o.offset+o.w))}for(const f of q.furniture){const a=[f.x-f.w/2,f.y-f.d/2],b=[f.x+f.w/2,f.y-f.d/2],c=[f.x+f.w/2,f.y+f.d/2],d=[f.x-f.w/2,f.y+f.d/2];[a,b,c,d].forEach((p,i)=>line('FURNITURE',p,[a,b,c,d][(i+1)%4]))}add(0,'ENDSEC',0,'EOF');return out.join('\n')+'\n'}
+function exportReady(){if(drawing||!isSimplePolygon(state.p)){notify('Сначала замкни корректный контур.');return false}return true}
+$('export').onclick=()=>{if(exportReady())download('RU_REMONT_obmery.csv',measurementCSV(state),'text/csv;charset=utf-8')};
+$('dxf').onclick=()=>{if(exportReady())download('RU_REMONT_plan.dxf',roomDXF(state),'application/dxf')};
+let arSession=null,arHits=[],arLatest=null,arSource=null,arAccepted=false,arStage="floor",arPolygon=[],arHeight=2.7,arOpenings=[],arOpeningFirst=null,arFloorY=0;
+$('arOverlay').addEventListener('beforexrselect',e=>e.preventDefault());
+function scanMessage(message){$('arHint').textContent=message}
+function scanControls(){
+ let step=$('arStep'),count=$('arCount'),mark=$('arMark'),finish=$('arFinish'),undo=$('arUndo');
+ let floor=arStage==='floor',height=arStage==='height';
+ step.textContent=floor?'Контур пола':height?'Высота потолка':'Окна и проёмы';
+ count.textContent=floor?arHits.length+' углов':height?fmt(arHeight)+' м':arOpenings.length+' проёмов';
+ mark.textContent=floor?'Отметить угол':height?'Зафиксировать высоту':arOpeningFirst?'Отметить противоположный угол':'Отметить нижний угол';
+ finish.textContent=floor?'К высоте':height?'Ввести высоту позже':'Сохранить обмер';
+ undo.textContent=floor?'Убрать угол':height?'Назад':arOpeningFirst?'Отменить точку':'Убрать проём';
+ $('arTypeRow').hidden=arStage!=='openings';$('arKind').disabled=!!arOpeningFirst;
+ mark.disabled=!arLatest;finish.disabled=floor?arHits.length<3:arStage==='openings'&&!!arOpeningFirst;
+ undo.disabled=floor?!arHits.length:height?false:!arOpeningFirst&&!arOpenings.length;
+ $('arReticle').classList.toggle('ready',Boolean(arLatest));
+}
+function floorPoint(points,p){
+  const origin=points[0], second=points[1], dx=second.x-origin.x,dz=second.z-origin.z,l=Math.hypot(dx,dz);
+  if(l<.1)throw Error('Первые углы находятся слишком близко.');
+  let x=p.x-origin.x,z=p.z-origin.z;
+  return [(x*dx+z*dz)/l,(-x*dz+z*dx)/l];
+}
+function openingFromAR(points,poly,yFloor,height,first,second,type,fixedWall){
+  let a=floorPoint(points,first),b=floorPoint(points,second);
+  let best=null;
+  for(let i=0;i<poly.length;i++){
+    if(Number.isInteger(fixedWall)&&i!==fixedWall)continue;
+    let p=poly[i],q=poly[(i+1)%poly.length],l=len(p,q);if(l<.05)continue;
+    let u=[(q[0]-p[0])/l,(q[1]-p[1])/l];
+    let project=t=>{let dx=t[0]-p[0],dy=t[1]-p[1];return {t:dx*u[0]+dy*u[1],dist:Math.abs(dx*u[1]-dy*u[0])}};
+    let c=project(a),d=project(b);
+    if(Math.max(c.dist,d.dist)>.30||Math.min(c.t,d.t)<-.15||Math.max(c.t,d.t)>l+.15)continue;
+    let score=c.dist+d.dist;
+    if(!best||score<best.score)best={wall:i,score,lo:Math.max(0,Math.min(c.t,d.t)),hi:Math.min(l,Math.max(c.t,d.t))};
+  }
+  if(!best)throw Error('Обе точки должны быть на одной стене. Повтори разметку.');
+  let round=x=>Math.round(x*1000)/1000;
+  let sill=Math.min(first.y,second.y)-yFloor,top=Math.max(first.y,second.y)-yFloor;
+  if(sill<-.2||top>height+.15)throw Error('Проверь, что точки находятся между полом и потолком.');
+  if(type!=='window'&&Math.abs(sill)<.15)sill=0;
+  sill=round(Math.max(0,sill));top=round(Math.min(height,top));
+  let offset=round(best.lo),w=round(best.hi-offset),h=round(top-sill);
+  if(w<.15||h<.15)throw Error('Проём слишком маленький. Отметь противоположные углы.');
+  if(offset+w>len(poly[best.wall],poly[(best.wall+1)%poly.length])+1e-6)w=Math.floor((len(poly[best.wall],poly[(best.wall+1)%poly.length])-offset)*1000)/1000;
+  return {type,wall:best.wall,offset,w,h,s:sill};
+}
+function goOpenings(){arStage='openings';arLatest=null;arOpeningFirst=null;scanMessage('Выбери тип проёма. Наведи прицел на нижний угол рамы, затем на противоположный верхний угол.');scanControls()}
+function polygonFromAR(points){
+  if(points.length<3)throw new Error('Минимум три угла.');
+  const origin=points[0], second=points[1], dx=second.x-origin.x,dz=second.z-origin.z, length=Math.hypot(dx,dz);
+  if(length<.1)throw new Error('Первые два угла слишком близко.');
+  const u=[dx/length,dz/length],v=[-u[1],u[0]];
+  return points.map(p=>{let x=p.x-origin.x,z=p.z-origin.z;return [Math.round((x*u[0]+z*u[1])*1000)/1000,Math.round((x*v[0]+z*v[1])*1000)/1000]});
+}
+function isSimplePolygon(p){
+ const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+ const overlap=(a,b,c,d)=>Math.max(Math.min(a,b),Math.min(c,d))<=Math.min(Math.max(a,b),Math.max(c,d))+1e-8;
+ let area=0;
+ for(let i=0;i<p.length;i++){
+  const a=p[i],b=p[(i+1)%p.length];if(len(a,b)<.05)return false;area+=a[0]*b[1]-b[0]*a[1];
+  for(let j=i+1;j<p.length;j++){
+    if(j===i+1||(i===0&&j===p.length-1))continue;
+    let c=p[j],d=p[(j+1)%p.length];
+    if(overlap(a[0],b[0],c[0],d[0])&&overlap(a[1],b[1],c[1],d[1])&&cross(a,b,c)*cross(a,b,d)<=1e-8&&cross(c,d,a)*cross(c,d,b)<=1e-8)return false;
+  }
+ }return Math.abs(area)>.02;
+}
+$('arScan').onclick=async()=>{
+ if(window.NativeRoom){if((state.openings.length||state.furniture.length)&&!confirm('Новый обмер заменит контур, проёмы и мебель. Продолжить?'))return;NativeRoom.scan(state.height);return}
+ if(!navigator.xr||typeof XRWebGLLayer==='undefined'){notify('AR недоступна в этом браузере. Открой ссылку в Google Chrome на OPPO и обнови Google Play Services for AR.');return}
+ if(arSession)return;
+ if((state.openings.length||state.furniture.length)&&!confirm('Новый обмер заменит контур, проёмы и мебель. Продолжить?'))return;
+ arHits=[];arLatest=null;arAccepted=false;arSource=null;arStage="floor";arPolygon=[];arHeight=state.height;arOpenings=[];arOpeningFirst=null;arFloorY=0;
+ try{
+  const overlay=$('arOverlay');overlay.classList.add('active');scanControls();scanMessage('Плавно перемещай телефон. Наведи прицел на пол рядом с первым углом.');
+  arSession=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test','dom-overlay'],domOverlay:{root:overlay}});
+  const session=arSession;
+  session.addEventListener('end',()=>{arSource?.cancel();arSource=null;arSession=null;arLatest=null;overlay.classList.remove('active');if(!arAccepted)notify('Обмер завершён без изменения плана.');});
+
+  const gl=document.createElement('canvas').getContext('webgl',{alpha:true,xrCompatible:true});
+  if(!gl)throw new Error('WebGL недоступен');
+  if(gl.makeXRCompatible)await gl.makeXRCompatible();
+  const layer=new XRWebGLLayer(session,gl);session.updateRenderState({baseLayer:layer});
+  let world=await session.requestReferenceSpace('local'),viewer=await session.requestReferenceSpace('viewer');
+  arSource=await session.requestHitTestSource({space:viewer});
+  function frame(t,frame){
+   if(arSession!==session)return;session.requestAnimationFrame(frameLoop);
+   gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+   arLatest=null;
+   if(arSource){for(const result of frame.getHitTestResults(arSource)){let pose=result.getPose(world);if(pose){const q=pose.transform.position,m=pose.transform.matrix;let valid=arStage==='floor'?(Math.abs(m[5])>=.85&&(!arHits.length||Math.abs(q.y-arHits[0].y)<.2)):arStage==='height'?(q.y-arFloorY>=1&&q.y-arFloorY<=12):(q.y>=arFloorY-.2&&q.y<=arFloorY+arHeight+.2);if(valid){arLatest={x:q.x,y:q.y,z:q.z};break}}}}
+   scanControls();
+  }
+  function frameLoop(t,f){try{frame(t,f)}catch(err){arLatest=null;scanControls();scanMessage('Потеряно отслеживание. Плавно переведи камеру на пол.');}}
+  session.requestAnimationFrame(frameLoop);
+ }catch(e){if(arSession){try{await arSession.end()}catch(_){}arSession=null}$('arOverlay').classList.remove('active');notify('Не удалось запустить AR. Проверь Chrome, разрешение камеры и Google Play Services for AR. '+(e.name||''))}
+};
+$('arMark').onclick=()=>{
+ if(!arLatest)return;const p={...arLatest};
+ if(arStage==='floor'){
+  if(arHits.some(a=>Math.hypot(a.x-p.x,a.z-p.z)<.10)){scanMessage('Этот угол уже отмечен или слишком близко к предыдущему.');return}
+  arHits.push(p);scanMessage('Угол записан. Наведи прицел на следующий угол по контуру пола.');
+ }else if(arStage==='height'){
+  const h=Math.round((p.y-arFloorY)*100)/100;
+  if(h<1||h>12){scanMessage('Наведи прицел на потолок.');return}
+  arHeight=h;goOpenings();return;
+ }else if(!arOpeningFirst){
+  arOpeningFirst=p;scanMessage('Нижняя точка записана. Отметь противоположный верхний угол.');
+ }else{
+  try{
+   const o=openingFromAR(arHits,arPolygon,arFloorY,arHeight,arOpeningFirst,p,$('arKind').value);
+   if(arOpenings.some(a=>a.wall===o.wall&&a.offset<o.offset+o.w&&o.offset<a.offset+a.w&&a.s<o.s+o.h&&o.s<a.s+a.h))throw Error('Этот проём пересекается с уже отмеченным. Повтори разметку.');
+   arOpenings.push(o);arOpeningFirst=null;
+   scanMessage(label[o.type]+' записан: '+fmt(o.w)+' × '+fmt(o.h)+' м. Отметь следующий проём или сохрани обмер.');
+  }catch(e){scanMessage(e.message+' Можно отменить первую точку.');}
+ }
+ scanControls();
+};
+$('arUndo').onclick=()=>{
+ if(arStage==='floor'){arHits.pop();scanMessage('Последний угол удалён.')}
+ else if(arStage==='height'){arStage='floor';arLatest=null;scanMessage('Можно исправить контур пола.')}
+ else if(arOpeningFirst){arOpeningFirst=null;scanMessage('Первая точка проёма отменена.')}
+ else{arOpenings.pop();scanMessage('Последний проём удалён.')}
+ scanControls()
+};
+$('arCancel').onclick=()=>{arAccepted=false;if(arSession)arSession.end();else $('arOverlay').classList.remove('active')};
+$('arFinish').onclick=()=>{
+ try{
+  if(arStage==='floor'){
+   const p=polygonFromAR(arHits);
+   if(!isSimplePolygon(p))throw Error('Контур пересекается или углы находятся на одной линии. Удали ошибочную точку.');
+   arPolygon=p;arFloorY=arHits.reduce((a,b)=>a+b.y,0)/arHits.length;arStage='height';arLatest=null;
+   scanMessage('Наведи камеру на потолок или верхний угол комнаты и зафиксируй высоту. Если не получается, введи её вручную позже.');scanControls();return;
+  }
+  if(arStage==='height'){goOpenings();return}
+  if(arOpeningFirst)throw Error('Заверши или отмени текущий проём.');
+  editingOpening=-1;$('addOpening').textContent='Добавить проём';state.p=arPolygon;state.height=arHeight;state.openings=arOpenings;state.furniture=[];drawing=false;selected=-1;arAccepted=true;setMode('2d');update();
+  notify('Обмер сохранён. Проверь размеры стен, высоту и проёмы по дальномеру.');arSession?.end();
+ }catch(e){scanMessage(e.message)}
+};
+// BEGIN SCAN VALIDATION (shared with unit tests)
+function validateScan(q,strict=false){
+ if(!q||typeof q!=='object')throw Error('Нет данных обмера.');
+ if(strict||q.format!==undefined){
+  if(q.format!=='ru-remont-scan'||q.version!==1||q.units!=='m')throw Error('Неподдерживаемая версия обмена или единицы.');
+ }
+ const validPoint=p=>p&&['x','y','z'].every(k=>Number.isFinite(p[k])&&Math.abs(p[k])<=10000);
+ if(!Array.isArray(q.points)||q.points.length<3||q.points.length>200||!q.points.every(validPoint))throw Error('Нужно от 3 до 200 корректных углов.');
+ if(!Number.isFinite(q.height)||q.height<1||q.height>12)throw Error('Проверь высоту (1–12 м).');
+ const floor=q.points.reduce((sum,p)=>sum+p.y,0)/q.points.length;
+ if(q.points.some(p=>Math.abs(p.y-floor)>.20))throw Error('Углы пола находятся на разных уровнях.');
+ if(!Array.isArray(q.openings)||q.openings.length>300||!q.openings.every(o=>o&&['window','door','opening'].includes(o.type)&&validPoint(o.first)&&validPoint(o.second)&&(o.wall===undefined||Number.isInteger(o.wall)&&o.wall>=0&&o.wall<q.points.length)))throw Error('Некорректные данные проёмов.');
+ return q;
+}
+// END SCAN VALIDATION
+window.applyNativeScan=function(payload){
+try{
+ validateScan(payload);
+ let p=polygonFromAR(payload.points);
+ if(!isSimplePolygon(p))throw Error('Контур пересекается или не образует комнату');
+ const height=payload.height, floor=payload.points.reduce((a,b)=>a+b.y,0)/payload.points.length;
+ const depth=payload.floorDepth===undefined?null:window.FloorDepth.validate(payload.floorDepth,p);
+ let openings=[],rejected=0;
+ for(const o of payload.openings){try{
+ const item=openingFromAR(payload.points,p,floor,height,o.first,o.second,o.type,o.wall);
+ if(openings.some(a=>a.wall===item.wall&&a.offset<item.offset+item.w&&item.offset<a.offset+a.w&&a.s<item.s+item.h&&item.s<a.s+a.h))throw Error('overlap');openings.push(item);
+ }catch(e){rejected++}}
+ editingOpening=-1;$('addOpening').textContent='Добавить проём';if(state.floorSurvey)state.floorSurvey.invalid=true;if(state.floorDepth)state.floorDepth.invalid=true;state.p=p;if(depth)state.floorDepth=depth;state.height=height;if(typeof payload.name==='string'&&payload.name.trim())state.name=payload.name.trim().slice(0,120);state.openings=openings;state.furniture=[];drawing=false;selected=-1;setMode('2d');update();
+ if(depth)$('flOpen').click();
+ notify((payload.source==='quest3'?'Обмер Quest 3 импортирован. ':'Обмер сохранён. ')+'Проверь размеры по дальномеру.'+(rejected?' Не удалось добавить '+rejected+' проём(а) — добавь вручную.':''));
+}catch(e){notify('Не удалось применить обмер: '+e.message)}
+};
+new ResizeObserver(draw).observe(cv);update();
+
+</script><script src="floor-core.js"></script><script src="floor-ui.js"></script><script src="depth-map.js"></script><script src="cloud-core.js"></script><script src="cloud-ui.js"></script></body></html>
